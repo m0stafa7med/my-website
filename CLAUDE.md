@@ -164,10 +164,12 @@ this.themeService.observeDarkMode().subscribe(isDark => { ... });
 **Deploy:**
 ```bash
 ssh root@173.249.42.86
-cd /root/my-website
+cd /root/projects/my-website
 git pull --recurse-submodules
-docker-compose up -d --build
+docker compose up -d --build backend frontend
 ```
+- Secrets (MySQL root password, Telegram, `SCREEN_TIME_INGEST_KEY`) live in `/root/projects/my-website/.env` on the VPS. Never commit them.
+- If a rebuild fails with a container-name conflict (`/my-website-backend is already in use`), run `docker compose up -d backend frontend` again. Compose then renames the leftover `<id>_my-website-backend` container.
 
 ---
 
