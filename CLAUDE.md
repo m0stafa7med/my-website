@@ -7,7 +7,8 @@ Mostafa's personal portfolio website. Angular 18 frontend + Spring Boot backend,
 ```
 my-website/                   ← parent repo (docker-compose.yml lives here)
 ├── my-website-backend/       ← Git submodule — Spring Boot API
-└── my-website-frontend/      ← Git submodule — Angular 18 SPA
+├── my-website-frontend/      ← Git submodule — Angular 18 SPA
+└── screen-time-extension/    ← Chrome extension (plain MV3 JS, lives in the parent repo; see its README)
 ```
 Always commit submodule changes first, then update the parent repo pointer.
 
@@ -55,6 +56,8 @@ src/main/java/com/mostafa/blog/
 | `StreakLog` | `streak_log` | Per-day check-in records |
 | `Book` / `Course` / `Project` / `Post` | — | All have ManyToMany tags |
 | `Tag` | `tag` | id, name |
+| `SiteUsage` | `site_usage` | Screen Time: seconds per (usageDate, domain); unique on both; ingest keeps max(stored, incoming) |
+| `SiteCategory` | `site_category` | Screen Time: domain → WASTE / PRODUCTIVE / NEUTRAL override (defaults live in `ScreenTimeService`) |
 
 ### Task scheduling
 - `repetition = ONCE` → applies only on `startDate`
@@ -118,10 +121,22 @@ src/app/
 | `/admin/tasks` | AdminTasksComponent | Yes |
 | `/admin/map` | AdminMapComponent | Yes |
 | `/admin/tags` | AdminTagsComponent | Yes |
+| `/admin/screen-time` | ScreenTimeComponent | Yes |
 
 ### Admin nav
 The logged-in nav is one row in `app.component.html`: Dashboard + dropdown groups (Plan, Content, Site, Personal).
 Groups are data in `navGroups` in `app.component.ts` — **add new admin pages there**, not as hard-coded links.
+
+### Screen Time
+- The extension in `screen-time-extension/` POSTs cumulative daily totals to `POST /screen-time/ingest`.
+  That route is permitted in `SecurityConfig` and is guarded by the `X-Ingest-Key` header instead of a JWT.
+- The key comes from the env var `SCREEN_TIME_INGEST_KEY` (`app.screen-time.ingest-key`). If it's blank, ingest is disabled.
+  Keep the real key only in the VPS `.env`, never in git.
+- Admin reads come from `GET /admin/screen-time/summary`. Category changes go through `PUT /admin/screen-time/categories/{domain}`.
+
+### Chart theme colors
+Theme CSS variables are defined on `body.light-theme` / `body.dark-theme`, so read them with `getComputedStyle(document.body)`.
+Reading them from `document.documentElement` returns empty strings.
 
 ### API service pattern
 ```typescript
@@ -205,6 +220,7 @@ Always set `appendTo="body"` on dropdowns/calendars inside dialogs to avoid z-in
 - Map — Mapbox GL JS, dark/light reactive, visited countries + place groups
 - About Me — timeline with experience cards (company logos in `/assets/`)
 - Auth — JWT login, authGuard on all admin routes
+- Screen Time — Chrome extension + `/admin/screen-time` (KPIs, stacked per-day chart, top sites with editable categories)
 
 ### Pending / known issues
 - `Task.date` column is deprecated (kept for Hibernate compatibility); can be dropped after verifying no data depends on it

@@ -1,0 +1,38 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --fg: #111827; --muted: #6b7280; --line: #e5e7eb; --accent: #3b82f6; --waste: #ef4444;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1f2030; --fg: #e5e7eb; --muted: #9ca3af; --line: #374151; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 13px/1.4 system-ui, sans-serif; }
+.muted { color: var(--muted); }
+a { color: var(--accent); }
+
+/* popup */
+.popup { width: 280px; padding: 14px; }
+.popup header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.popup h1 { font-size: 15px; margin: 0; }
+.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; }
+.kpi.waste { border-left: 3px solid var(--waste); }
+.kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+.kpi .value { font-size: 18px; font-weight: 700; }
+.sites { list-style: none; margin: 0; padding: 0; }
+.sites li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.sites li.waste .domain::before { content: '●'; color: var(--waste); margin-right: 6px; font-size: 9px; vertical-align: 2px; }
+.sites .domain { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sites .time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.popup footer { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 11px; }
+
+/* options */
+.options { max-width: 520px; margin: 32px auto; padding: 0 16px; }
+.options h1 { font-size: 20px; }
+.options label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; font-weight: 600; }
+.options input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.options small { font-weight: 400; color: var(--muted); }
+.options code { font-size: 12px; }
+.row { display: flex; gap: 8px; }
+button { font: inherit; padding: 8px 14px; border-radius: 6px; border: none; background: var(--accent); color: #fff; cursor: pointer; }
+button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
