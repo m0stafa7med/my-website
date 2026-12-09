@@ -119,6 +119,10 @@ src/app/
 | `/admin/map` | AdminMapComponent | Yes |
 | `/admin/tags` | AdminTagsComponent | Yes |
 
+### Admin nav
+The logged-in nav is one row in `app.component.html`: Dashboard + dropdown groups (Plan, Content, Site, Personal).
+Groups are data in `navGroups` in `app.component.ts` — **add new admin pages there**, not as hard-coded links.
+
 ### API service pattern
 ```typescript
 // api.service.ts wraps HttpClient with base URL http://localhost:9999
