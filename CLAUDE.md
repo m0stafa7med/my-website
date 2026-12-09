@@ -49,9 +49,7 @@ src/main/java/com/mostafa/blog/
 | Entity | Table | Notes |
 |--------|-------|-------|
 | `Task` | *(MappedSuperclass)* | Base: id, name, desc, status, repetition, startDate, endDate, scheduleDays |
-| `BookTask` | `book_tasks` | Extends Task; links to Book; has `pagesToRead` |
-| `CourseTask` | `course_tasks` | Extends Task; links to Course; has `minutesToStudy` |
-| `GenericTask` | `generic_tasks` | Extends Task; standalone habit (no book/course) |
+| `GenericTask` | `generic_tasks` | Extends Task; the only task type (BookTask/CourseTask removed) |
 | `TaskCompletion` | `task_completion` | Tracks done-per-date; unique(taskType, taskId, forDate) |
 | `Streak` | `streak` | counter, scheduleDays (CSV), status |
 | `StreakLog` | `streak_log` | Per-day check-in records |
@@ -198,7 +196,7 @@ Always set `appendTo="body"` on dropdowns/calendars inside dialogs to avoid z-in
 ### Done ✓
 - Books, Courses, Projects, Posts — CRUD with tags (TagResolver fixes applied)
 - Streaks — per-day schedule (scheduleDays CSV), check-in, broken streak history
-- Task system — BookTask, CourseTask, GenericTask entities + TaskCompletion
+- Task system — GenericTask + TaskCompletion; `/admin/tasks` CRUD verified (backlog / scheduled / done)
 - Streak calendar — unified calendar showing streaks + tasks, mark-done flow, new-task dialog
 - Map — Mapbox GL JS, dark/light reactive, visited countries + place groups
 - About Me — timeline with experience cards (company logos in `/assets/`)
@@ -207,4 +205,4 @@ Always set `appendTo="body"` on dropdowns/calendars inside dialogs to avoid z-in
 ### Pending / known issues
 - `Task.date` column is deprecated (kept for Hibernate compatibility); can be dropped after verifying no data depends on it
 - `StreakTask` entity was deleted; if the `streak_tasks` table still exists in the DB, it can be dropped manually via MySQL client
-- Admin tasks page (`/admin/tasks`) — verify CRUD UI is complete for all 3 task types
+- `book_tasks` / `course_tasks` tables may still exist in the DB; safe to drop manually
