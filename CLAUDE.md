@@ -57,6 +57,8 @@ src/main/java/com/mostafa/blog/
 | `Book` / `Course` / `Project` / `Post` | — | All have ManyToMany tags |
 | `Tag` | `tag` | id, name |
 | `SiteUsage` | `site_usage` | Screen Time: seconds per (usageDate, domain); unique on both; ingest keeps max(stored, incoming) |
+| `LastTimeItem` | `last_time_item` | "When did I last…?": name, notes, interval (value + DAYS/WEEKS/MONTHS), lastDoneOn (synced from logs) |
+| `LastTimeLog` | `last_time_log` | One done-on date per LastTimeItem; deleting a log recomputes lastDoneOn |
 | `SiteCategory` | `site_category` | Screen Time: domain → WASTE / PRODUCTIVE / NEUTRAL override (defaults live in `ScreenTimeService`) |
 
 ### Task scheduling
@@ -122,10 +124,15 @@ src/app/
 | `/admin/map` | AdminMapComponent | Yes |
 | `/admin/tags` | AdminTagsComponent | Yes |
 | `/admin/screen-time` | ScreenTimeComponent | Yes |
+| `/admin/last-time` | LastTimeComponent | Yes |
 
 ### Admin nav
-The logged-in nav is one row in `app.component.html`: Dashboard + dropdown groups (Plan, Content, Site, Personal).
-Groups are data in `navGroups` in `app.component.ts` — **add new admin pages there**, not as hard-coded links.
+The logged-in nav is one row in `app.component.html`: Dashboard plus two panel menus.
+- **Work:** Plan / Content / Site columns.
+- **Personal:** Routine / Health / Life columns.
+
+The panels are data in `navGroups` (groups → sections → links) in `app.component.ts`. **Add new admin pages there**, under the right section, not as hard-coded links.
+The public `.navbar` has `z-index: 1000` and the admin bar has 900, so the public menubar's submenus open above the admin bar.
 
 ### Screen Time
 - The extension in `screen-time-extension/` POSTs cumulative daily totals to `POST /screen-time/ingest`.
@@ -222,6 +229,7 @@ Always set `appendTo="body"` on dropdowns/calendars inside dialogs to avoid z-in
 - Map — Mapbox GL JS, dark/light reactive, visited countries + place groups
 - About Me — timeline with experience cards (company logos in `/assets/`)
 - Auth — JWT login, authGuard on all admin routes
+- Last Time — `/admin/last-time` (overdue first, done today / on another day, history). Overdue items are added to the midnight Telegram agenda.
 - Screen Time — Chrome extension + `/admin/screen-time` (KPIs, stacked per-day chart, top sites with editable categories)
 
 ### Pending / known issues
