@@ -5,6 +5,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# One deploy at a time from this repo; the server-side lock below also queues
+# behind backend/frontend deploys triggered from the submodule repos.
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     name: Deploy to Production
@@ -13,29 +19,45 @@ jobs:
     steps:
       - name: Deploy to server via SSH
         uses: appleboy/ssh-action@v1.2.0
+        env:
+          # Only used if the server has no .env yet. Set it under
+          # Settings → Secrets and variables → Actions. Never put the value in this file.
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
         with:
           host: ${{ secrets.SERVER_IP }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: MYSQL_ROOT_PASSWORD
+          command_timeout: 40m
           script: |
+            set -e
+
+            # Shared lock with the backend/frontend deploy workflows, so two
+            # `docker compose` runs never overlap (that caused container-name conflicts).
+            exec 9>/var/lock/my-website-deploy.lock
+            echo "Waiting for deploy lock..."
+            flock -w 1800 9 || { echo "Another deploy held the lock for 30 min; giving up."; exit 1; }
+
             cd ~/projects/my-website
 
-            # Pull latest changes with submodules
-            git pull origin main --recurse-submodules
-            git submodule update --remote --merge
+            # Fast-forward only: fails loudly instead of creating merge commits on the server.
+            git fetch -q origin main
+            git merge -q --ff-only origin/main
+            # Submodules to the latest commit of their branch (checkout, no merge).
+            git submodule update --init --remote
 
-            # Create .env if not exists
+            # Secrets live in the server's .env. Create it only if missing, from the GitHub secret.
             if [ ! -f .env ]; then
-              cat > .env << 'ENVEOF'
-            MYSQL_ROOT_PASSWORD=${{ secrets.MYSQL_ROOT_PASSWORD }}
-            ENVEOF
+              if [ -z "$MYSQL_ROOT_PASSWORD" ]; then
+                echo ".env is missing and the MYSQL_ROOT_PASSWORD secret isn't set; refusing to deploy."
+                exit 1
+              fi
+              umask 077
+              printf 'MYSQL_ROOT_PASSWORD=%s\n' "$MYSQL_ROOT_PASSWORD" > .env
             fi
 
-            # Build and deploy
             docker compose build --no-cache
             docker compose up -d
 
-            # Clean up old images
             docker image prune -f
-
             echo "My Website deployed successfully!"

@@ -176,7 +176,11 @@ git pull --recurse-submodules
 docker compose up -d --build backend frontend
 ```
 - Secrets (MySQL root password, Telegram, `SCREEN_TIME_INGEST_KEY`) live in `/root/projects/my-website/.env` on the VPS. Never commit them.
-- If a rebuild fails with a container-name conflict (`/my-website-backend is already in use`), run `docker compose up -d backend frontend` again. Compose then renames the leftover `<id>_my-website-backend` container.
+- **Deploys are automatic:** pushing to GitHub runs a GitHub Actions workflow in that repo. The parent's `main` redeploys everything, and a submodule's `master` redeploys only that service.
+  All three take the server-side lock `/var/lock/my-website-deploy.lock`, so they queue instead of colliding.
+  After pushing, don't also deploy by hand. If you must, take the same lock: `flock /var/lock/my-website-deploy.lock docker compose up -d --build backend frontend`.
+- If a rebuild ever fails with a container-name conflict (`/my-website-backend is already in use`), run `docker compose up -d backend frontend` again. Compose then renames the leftover `<id>_my-website-backend` container.
+- The old deploy workflow had the MySQL root password in plain text. It's still in the public git history, so it should be rotated. The workflow now only reads the optional `MYSQL_ROOT_PASSWORD` Actions secret, and only when the server has no `.env`.
 
 ---
 
