@@ -180,7 +180,8 @@ docker compose up -d --build backend frontend
   All three take the server-side lock `/var/lock/my-website-deploy.lock`, so they queue instead of colliding.
   After pushing, don't also deploy by hand. If you must, take the same lock: `flock /var/lock/my-website-deploy.lock docker compose up -d --build backend frontend`.
 - If a rebuild ever fails with a container-name conflict (`/my-website-backend is already in use`), run `docker compose up -d backend frontend` again. Compose then renames the leftover `<id>_my-website-backend` container.
-- The old deploy workflow had the MySQL root password in plain text. It's still in the public git history, so it should be rotated. The workflow now only reads the optional `MYSQL_ROOT_PASSWORD` Actions secret, and only when the server has no `.env`.
+- The old deploy workflow had the MySQL root password in plain text. It's still in the public git history, so it should be rotated. The workflow now reads the optional `MYSQL_ROOT_PASSWORD` Actions secret only when the server has no `.env`, under the name `ENV_FALLBACK_DB_PASSWORD`.
+- Never export `MYSQL_ROOT_PASSWORD` in the shell that runs `docker compose`. A shell variable overrides `.env`, and the backend then gets "Access denied" from MySQL. That caused a 4-minute outage on 2026-12-11.
 
 ---
 
