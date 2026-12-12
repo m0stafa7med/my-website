@@ -16,5 +16,11 @@ Tracks how long the active Chrome tab spends on each website and syncs daily tot
   unless the tab is playing audio (so watching a video still counts).
 - Syncs every 5 minutes. It sends cumulative totals for today and yesterday, so a retry never double-counts.
 
+## Tech YouTube account
+Open a YouTube tab signed in to your tech account, click the extension icon, then **Mark as tech**.
+From then on, time on that account is recorded as `tech.youtube.com` (shown as "YouTube (tech account)")
+and counts as Productive. Other accounts stay `youtube.com` (Waste). The account id is read from
+YouTube's page and stays in this browser; only the site name and seconds are synced.
+
 Categories (Waste / Productive / Neutral) are set on the admin page. The popup's
 "Distractions" number uses the built-in list in `shared.js`.

@@ -5,7 +5,7 @@
 // added to totals[date][domain] — and a new one is opened for whatever is in front now.
 // The worker can be stopped at any moment, so the open segment lives in chrome.storage.session.
 
-import { DEFAULT_API_URL, domainOf, localDate } from './shared.js';
+import { DEFAULT_API_URL, TECH_YOUTUBE, domainOf, localDate } from './shared.js';
 
 const IDLE_SECONDS = 60;
 const MAX_SEGMENT_MS = 2 * 60 * 1000;   // a tick runs every minute, so anything longer means we missed a sleep
@@ -64,13 +64,83 @@ async function currentDomain() {
   // No keyboard/mouse for a minute — still count it if the tab is playing sound (watching a video).
   if (idle === 'idle' && !tab.audible) return null;
 
-  return domainOf(tab.url);
+  const domain = domainOf(tab.url);
+  if (domain === 'youtube.com' && await isTechYoutube(tab.id)) return TECH_YOUTUBE;
+  return domain;
+}
+
+// ── which YouTube account is signed in ─────────────────────────
+// YouTube keeps an id for the signed-in account in its page config (ytcfg). We read it from the page,
+// keep it only in this browser, and compare it with the accounts marked as "tech" in the popup.
+// Switching accounts reloads the page, so reading it on every refresh is enough. If a read fails
+// (page still loading), the last id seen in that tab is used.
+
+/** The signed-in account id for a YouTube tab: '' when signed out, null when unknown. */
+async function youtubeAccount(tabId) {
+  const { ytAccounts = {} } = await chrome.storage.session.get('ytAccounts');
+  try {
+    const [res] = await chrome.scripting.executeScript({
+      target: { tabId },
+      world: 'MAIN',
+      func: () => {
+        const cfg = window.ytcfg;
+        const get = k => (cfg && typeof cfg.get === 'function' ? cfg.get(k) : cfg?.data_?.[k]);
+        if (get('LOGGED_IN') === false) return '';
+        return get('DATASYNC_ID') || get('DELEGATED_SESSION_ID') || null;
+      },
+    });
+    const id = res?.result;
+    if (typeof id === 'string') {
+      if (ytAccounts[tabId] !== id) {
+        ytAccounts[tabId] = id;
+        await chrome.storage.session.set({ ytAccounts });
+      }
+      return id;
+    }
+  } catch { /* tab not ready or not scriptable */ }
+  return ytAccounts[tabId] ?? null;
+}
+
+async function isTechYoutube(tabId) {
+  const id = await youtubeAccount(tabId);
+  if (!id) return false;
+  const { techYoutubeAccounts = [] } = await chrome.storage.local.get('techYoutubeAccounts');
+  return techYoutubeAccounts.includes(id);
+}
+
+/** For the popup: is the active tab YouTube, which account, and is it marked as tech. */
+async function activeYoutubeInfo() {
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (!tab || domainOf(tab.url) !== 'youtube.com') return { onYoutube: false };
+  const id = await youtubeAccount(tab.id);
+  const { techYoutubeAccounts = [] } = await chrome.storage.local.get('techYoutubeAccounts');
+  return { onYoutube: true, signedIn: !!id, known: id !== null, tech: !!id && techYoutubeAccounts.includes(id) };
+}
+
+async function setActiveYoutubeTech(tech) {
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (!tab || domainOf(tab.url) !== 'youtube.com') return;
+  const id = await youtubeAccount(tab.id);
+  if (!id) return;
+  const { techYoutubeAccounts = [] } = await chrome.storage.local.get('techYoutubeAccounts');
+  const next = techYoutubeAccounts.filter(a => a !== id);
+  if (tech) next.push(id);
+  await chrome.storage.local.set({ techYoutubeAccounts: next });
 }
 
 // ── events that change what's in front ─────────────────────────
 chrome.tabs.onActivated.addListener(refresh);
 chrome.tabs.onUpdated.addListener((_id, change, tab) => {
-  if (tab.active && (change.url || change.audible !== undefined)) refresh();
+  // 'complete' re-reads the YouTube account after a reload (that's what switching accounts does).
+  const ytLoaded = change.status === 'complete' && domainOf(tab.url) === 'youtube.com';
+  if (tab.active && (change.url || change.audible !== undefined || ytLoaded)) refresh();
+});
+chrome.tabs.onRemoved.addListener(async tabId => {
+  const { ytAccounts = {} } = await chrome.storage.session.get('ytAccounts');
+  if (tabId in ytAccounts) {
+    delete ytAccounts[tabId];
+    await chrome.storage.session.set({ ytAccounts });
+  }
 });
 chrome.windows.onFocusChanged.addListener(refresh);
 chrome.idle.onStateChanged.addListener(refresh);
@@ -134,6 +204,19 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg?.type === 'sync-now') {
     refresh().then(() => enqueue(sync)).then(() => chrome.storage.local.get('lastSync')).then(r => reply(r.lastSync));
     return true; // async reply
+  }
+  if (msg?.type === 'youtube-info') {
+    activeYoutubeInfo().then(reply, () => reply({ onYoutube: false }));
+    return true;
+  }
+  if (msg?.type === 'youtube-set-tech') {
+    // Close the running segment under the old name first, then switch.
+    refresh()
+      .then(() => setActiveYoutubeTech(!!msg.tech))
+      .then(refresh)
+      .then(activeYoutubeInfo)
+      .then(reply, () => reply({ onYoutube: false }));
+    return true;
   }
   if (msg?.type === 'flush') {
     refresh().then(() => reply(true));

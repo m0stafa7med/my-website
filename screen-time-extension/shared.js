@@ -8,7 +8,11 @@ export const WASTE_DOMAINS = [
   'tiktok.com', 'netflix.com', 'twitch.tv', '9gag.com',
 ];
 
+/** YouTube time on an account marked as "tech" in the popup is recorded under this name, not youtube.com. */
+export const TECH_YOUTUBE = 'tech.youtube.com';
+
 export function isWaste(domain) {
+  if (domain === TECH_YOUTUBE) return false;
   return WASTE_DOMAINS.some(d => domain === d || domain.endsWith('.' + d));
 }
 
@@ -29,6 +33,11 @@ export function domainOf(url) {
   if (host.startsWith('m.') && host.indexOf('.', 2) > 0) host = host.slice(2);
   if (u.port && (host === 'localhost' || host === '127.0.0.1')) host += ':' + u.port;
   return host || null;
+}
+
+/** Friendlier name for the popup. */
+export function siteLabel(domain) {
+  return domain === TECH_YOUTUBE ? 'YouTube (tech account)' : domain;
 }
 
 export function formatDuration(seconds) {

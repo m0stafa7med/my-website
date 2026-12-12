@@ -1,6 +1,6 @@
 :root {
   color-scheme: light dark;
-  --bg: #ffffff; --fg: #111827; --muted: #6b7280; --line: #e5e7eb; --accent: #3b82f6; --waste: #ef4444;
+  --bg: #ffffff; --fg: #111827; --muted: #6b7280; --line: #e5e7eb; --accent: #3b82f6; --waste: #ef4444; --productive: #22c55e;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #1f2030; --fg: #e5e7eb; --muted: #9ca3af; --line: #374151; }
@@ -25,6 +25,11 @@ a { color: var(--accent); }
 .sites .domain { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sites .time { font-weight: 600; font-variant-numeric: tabular-nums; }
 .popup footer { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 11px; }
+
+.yt { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;
+      padding: 8px 10px; border: 1px solid var(--line); border-left: 3px solid var(--waste); border-radius: 8px; font-size: 12px; }
+.yt.tech { border-left-color: var(--productive); }
+button.small { padding: 4px 10px; font-size: 12px; white-space: nowrap; }
 
 /* options */
 .options { max-width: 520px; margin: 32px auto; padding: 0 16px; }

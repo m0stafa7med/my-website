@@ -139,6 +139,7 @@ The public `.navbar` has `z-index: 1000` and the admin bar has 900, so the publi
   That route is permitted in `SecurityConfig` and is guarded by the `X-Ingest-Key` header instead of a JWT.
 - The key comes from the env var `SCREEN_TIME_INGEST_KEY` (`app.screen-time.ingest-key`). If it's blank, ingest is disabled.
   Keep the real key only in the VPS `.env`, never in git.
+- YouTube on the account marked "tech" in the extension popup is recorded as the pseudo-domain `tech.youtube.com` (default PRODUCTIVE). The extension reads the signed-in account id from YouTube's `ytcfg` and keeps it locally.
 - Admin reads come from `GET /admin/screen-time/summary`. Category changes go through `PUT /admin/screen-time/categories/{domain}`.
 
 ### Chart theme colors
