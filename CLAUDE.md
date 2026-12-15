@@ -79,7 +79,7 @@ All 4 services (Book, Course, Project, Post) already do this.
 
 **Framework:** Angular 18 standalone components  
 **UI library:** PrimeNG 17 (p-button, p-dialog, p-calendar, p-dropdown, p-toast, etc.)  
-**Map:** Mapbox GL JS  
+**Map:** Google Maps JS API (key + Map ID in `src/app/map/google-maps.ts`; country borders from `public/geo/countries.json`, Natural Earth 1:50m)  
 **CSS:** Custom CSS variables for theming (`--bg-primary`, `--text-primary`, etc.)  
 **Theme:** `ThemeService` — `toggleTheme()`, `observeDarkMode(): Observable<boolean>`
 
@@ -232,7 +232,7 @@ Always set `appendTo="body"` on dropdowns/calendars inside dialogs to avoid z-in
 - Streaks — per-day schedule (scheduleDays CSV), check-in, broken streak history
 - Task system — GenericTask + TaskCompletion; `/admin/tasks` CRUD verified (backlog / scheduled / done)
 - Streak calendar — unified calendar showing streaks + tasks, mark-done flow, new-task dialog
-- Map — Mapbox GL JS, dark/light reactive, visited countries + place groups
+- Map — Google Maps (AdvancedMarkers, Data layer for country fills, Places autocomplete on admin), dark/light reactive (theme switch rebuilds the map). The API key is restricted to mostafadarwesh.com + www only, so the map can't be tested on localhost.
 - About Me — timeline with experience cards (company logos in `/assets/`)
 - Auth — JWT login, authGuard on all admin routes
 - Last Time — `/admin/last-time` (overdue first, done today / on another day, history). Overdue items are added to the midnight Telegram agenda.
