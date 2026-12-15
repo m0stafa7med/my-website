@@ -59,6 +59,7 @@ src/main/java/com/mostafa/blog/
 | `SiteUsage` | `site_usage` | Screen Time: seconds per (usageDate, domain); unique on both; ingest keeps max(stored, incoming) |
 | `LastTimeItem` | `last_time_item` | "When did I last…?": name, notes, interval (value + DAYS/WEEKS/MONTHS), lastDoneOn (synced from logs) |
 | `LastTimeLog` | `last_time_log` | One done-on date per LastTimeItem; deleting a log recomputes lastDoneOn |
+| `Place` | `place` | Map pin: group, status (VISITED / WANT_TO_VISIT, null = VISITED), visitedOn, googlePlaceId; links in `place_link` (http(s) only) |
 | `SiteCategory` | `site_category` | Screen Time: domain → WASTE / PRODUCTIVE / NEUTRAL override (defaults live in `ScreenTimeService`) |
 
 ### Task scheduling
