@@ -61,6 +61,8 @@ src/main/java/com/mostafa/blog/
 | `LastTimeLog` | `last_time_log` | One done-on date per LastTimeItem; deleting a log recomputes lastDoneOn |
 | `Place` | `place` | Map pin: group, status (VISITED / WANT_TO_VISIT, null = VISITED), visitedOn, googlePlaceId; links in `place_link` (http(s) only) |
 | `SiteCategory` | `site_category` | Screen Time: domain → WASTE / PRODUCTIVE / NEUTRAL override (defaults live in `ScreenTimeService`) |
+| `AwardYear` / `AwardCategory` / `AwardMoment` | `award_year` / `award_category` / `award_moment` | Yearly awards; categories and moments carry `award_year` |
+| `AwardNomination` | `award_nomination` | Moment in a category: NOMINEE / FINALIST / WINNER (max 5 finalists incl. the one winner, enforced in `AwardService`) |
 
 ### Task scheduling
 - `repetition = ONCE` → applies only on `startDate`
@@ -126,6 +128,7 @@ src/app/
 | `/admin/tags` | AdminTagsComponent | Yes |
 | `/admin/screen-time` | ScreenTimeComponent | Yes |
 | `/admin/last-time` | LastTimeComponent | Yes |
+| `/admin/awards` | AwardsComponent | Yes |
 
 ### Admin nav
 The logged-in nav is one row in `app.component.html`: Dashboard plus two panel menus.
@@ -142,6 +145,13 @@ The public `.navbar` has `z-index: 1000` and the admin bar has 900, so the publi
   Keep the real key only in the VPS `.env`, never in git.
 - YouTube on the account marked "tech" in the extension popup is recorded as the pseudo-domain `tech.youtube.com` (default PRODUCTIVE). The extension reads the signed-in account id from YouTube's `ytcfg` and keeps it locally.
 - Admin reads come from `GET /admin/screen-time/summary`. Category changes go through `PUT /admin/screen-time/categories/{domain}`.
+
+### Awards ("My 2027 Awards")
+- API under `/admin/awards`, page in `src/app/personal/awards/` (timeline, awards, `ceremony/`).
+- **Photos are private.** They go through `PrivatePhotoStorage` to `app.private-upload.dir` (volume `private_uploads_data`), never to the public `/uploads`. The page fetches them with the JWT as blobs (`app-award-photo`).
+- `AwardSeeder` starts 2027 with the 21 starter categories only when no year exists. "Start 2028" in the page's ⋮ menu copies the latest categories.
+- A moment's date must be inside its award year.
+- Backend tests: `AwardApiTests` need a MySQL (set `SPRING_DATASOURCE_URL` / `SPRING_DATASOURCE_PASSWORD` to a throwaway one).
 
 ### Chart theme colors
 Theme CSS variables are defined on `body.light-theme` / `body.dark-theme`, so read them with `getComputedStyle(document.body)`.
@@ -177,7 +187,8 @@ cd /root/projects/my-website
 git pull --recurse-submodules
 docker compose up -d --build backend frontend
 ```
-- Secrets (MySQL root password, Telegram, `SCREEN_TIME_INGEST_KEY`) live in `/root/projects/my-website/.env` on the VPS. Never commit them.
+- Secrets (MySQL root password, Telegram, `SCREEN_TIME_INGEST_KEY`, `JWT_SECRET`) live in `/root/projects/my-website/.env` on the VPS. Never commit them.
+- `JWT_SECRET` signs admin logins and has no default in the docker profile: without it compose refuses to start. Changing it logs everyone out.
 - **Deploys are automatic:** pushing to GitHub runs a GitHub Actions workflow in that repo. The parent's `main` redeploys everything, and a submodule's `master` redeploys only that service.
   All three take the server-side lock `/var/lock/my-website-deploy.lock`, so they queue instead of colliding.
   After pushing, don't also deploy by hand. If you must, take the same lock: `flock /var/lock/my-website-deploy.lock docker compose up -d --build backend frontend`.
@@ -238,6 +249,7 @@ Always set `appendTo="body"` on dropdowns/calendars inside dialogs to avoid z-in
 - Auth — JWT login, authGuard on all admin routes
 - Last Time — `/admin/last-time` (overdue first, done today / on another day, history). Overdue items are added to the midnight Telegram agenda.
 - Screen Time — Chrome extension + `/admin/screen-time` (KPIs, stacked per-day chart, top sites with editable categories)
+- Awards — `/admin/awards` (moments, categories, finalists/winners, ceremony mode, JSON export)
 
 ### Pending / known issues
 - `Task.date` column is deprecated (kept for Hibernate compatibility); can be dropped after verifying no data depends on it

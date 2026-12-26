@@ -32,8 +32,11 @@ services:
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       SCREEN_TIME_INGEST_KEY: ${SCREEN_TIME_INGEST_KEY:-}
+      # Signs admin logins. Random, kept only in .env: openssl rand -hex 48
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
     volumes:
       - uploads_data:/app/uploads
+      - private_uploads_data:/app/private-uploads
     depends_on:
       db:
         condition: service_healthy
@@ -61,6 +64,7 @@ services:
 volumes:
   mysql_data:
   uploads_data:
+  private_uploads_data:
 
 networks:
   website-internal:
