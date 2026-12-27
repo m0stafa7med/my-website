@@ -101,7 +101,6 @@ src/app/
 ├── projects/          user/projects/ + admin/admin-projects/
 ├── posts/             user/posts/ + admin/admin-posts/
 ├── streaks/           user/streak/ + admin/admin-streaks/ + admin/streak-calendar/
-├── tasks/             admin/admin-tasks/
 ├── map/               map.component.ts (public) + admin/admin-map/
 └── tags/              admin/admin-tags/
 ```
@@ -123,7 +122,7 @@ src/app/
 | `/admin/posts` | AdminPostsComponent | Yes |
 | `/admin/streaks` | AdminStreaksComponent | Yes |
 | `/admin/calendar` | StreakCalendarComponent | Yes |
-| `/admin/tasks` | AdminTasksComponent | Yes |
+| `/admin/tasks` | redirects to `/admin/calendar` | — |
 | `/admin/map` | AdminMapComponent | Yes |
 | `/admin/tags` | AdminTagsComponent | Yes |
 | `/admin/screen-time` | ScreenTimeComponent | Yes |
@@ -242,7 +241,7 @@ Always set `appendTo="body"` on dropdowns/calendars inside dialogs to avoid z-in
 ### Done ✓
 - Books, Courses, Projects, Posts — CRUD with tags (TagResolver fixes applied)
 - Streaks — per-day schedule (scheduleDays CSV), check-in, broken streak history
-- Task system — GenericTask + TaskCompletion; `/admin/tasks` CRUD verified (backlog / scheduled / done)
+- Task system — GenericTask + TaskCompletion. No page of its own: the **Backlog** panel in `/admin/calendar` (`timeline/admin-timeline/`) adds, schedules (drag or button), edits, completes and deletes tasks. Backlog = one-off tasks with no `startDate`, plus unfinished ones whose day has passed
 - Streak calendar — unified calendar showing streaks + tasks, mark-done flow, new-task dialog
 - Map — Google Maps (AdvancedMarkers, Data layer for country fills, Places autocomplete on admin), dark/light reactive (theme switch rebuilds the map). The API key is restricted to mostafadarwesh.com + www only, so the map can't be tested on localhost.
 - About Me — timeline with experience cards (company logos in `/assets/`)
